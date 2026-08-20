@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design Tools — Mastra</title>
+<style>
+  :root{
+    --bg:#0d0f10; --panel:#16191b; --panel-2:#1d2124; --line:#2b3135;
+    --text:#e8ecee; --muted:#9aa4aa; --accent:#6bd978; --accent-dim:#3f8f4a;
+    --warn:#e8b339; --radius:12px;
+    --font:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:14px;line-height:1.55}
+  .wrap{max-width:820px;margin:0 auto;padding:64px 24px 80px}
+  h1{font-size:28px;font-weight:700;margin:0 0 8px}
+  .sub{color:var(--muted);margin:0 0 44px;font-size:15px}
+
+  h2{font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);
+     margin:0 0 14px;font-weight:600}
+  .section{margin-bottom:40px}
+
+  a.tool{
+    display:block;text-decoration:none;color:inherit;background:var(--panel);
+    border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px;margin-bottom:12px;
+    transition:.15s
+  }
+  a.tool:hover{border-color:var(--accent-dim);background:#171d18}
+  .tool .nm{font-size:16px;font-weight:600;margin-bottom:3px;display:flex;align-items:center;gap:10px}
+  .tool .ds{color:var(--muted);font-size:13.5px}
+  .tag{
+    font-size:10px;text-transform:uppercase;letter-spacing:.06em;font-weight:700;
+    padding:2px 7px;border-radius:4px;background:var(--accent-dim);color:#08140a
+  }
+  .tag.exp{background:transparent;border:1px solid var(--warn);color:var(--warn)}
+
+  .none{color:var(--muted);font-size:13.5px;border:1px dashed var(--line);
+        border-radius:var(--radius);padding:18px 20px}
+  footer{color:var(--muted);font-size:12.5px;border-top:1px solid var(--line);padding-top:20px;margin-top:8px}
+  footer a{color:var(--muted)}
+  footer a:hover{color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>Design Tools</h1>
+  <p class="sub">Small internal tools for the design and marketing team. Everything here runs in your browser — nothing is uploaded to a server.</p>
+
+  <div class="section">
+    <h2>Stable</h2>
+
+    <a class="tool" href="thumbnail-generator/">
+      <div class="nm">Newsletter Thumbnail Generator <span class="tag">Stable</span></div>
+      <div class="ds">Bulk-adds the dark overlay and YouTube play button to video thumbnails, renames them with a newsletter prefix, and exports the lot as a zip.</div>
+    </a>
+  </div>
+
+  <div class="section">
+    <h2>Experimental</h2>
+    <div class="none">Nothing here yet. Tools in this section may be half-finished or change without warning — don't rely on them for anything going out the door.</div>
+  </div>
+
+  <footer>
+    Adding a tool: drop a folder in the repo with an <code>index.html</code> inside, then add a link above.
+    See <a href="https://github.com/">README.md</a> in the repo for details.
+  </footer>
+
+</div>
+</body>
+</html>

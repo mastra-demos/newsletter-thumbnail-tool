@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Newsletter Thumbnail Generator — Mastra</title>
+<script src="../vendor/jszip.min.js"></script>
+<style>
+  :root{
+    --bg:#0d0f10; --panel:#16191b; --panel-2:#1d2124; --line:#2b3135;
+    --text:#e8ecee; --muted:#9aa4aa; --accent:#6bd978; --accent-dim:#3f8f4a;
+    --warn:#e8b339; --radius:12px;
+    --font:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:14px;line-height:1.5}
+  .wrap{max-width:1180px;margin:0 auto;padding:32px 24px 80px}
+  a.back{color:var(--muted);text-decoration:none;font-size:13px}
+  a.back:hover{color:var(--accent)}
+  header{margin:14px 0 28px}
+  h1{font-size:24px;font-weight:700;margin:0 0 6px}
+  .sub{color:var(--muted);font-size:14px;margin:0}
+
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px;margin-bottom:20px}
+  .panel h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 16px;font-weight:600}
+
+  .controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:18px}
+  label.fld{display:block}
+  label.fld > span{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
+  input[type=text],select{
+    width:100%;background:var(--panel-2);border:1px solid var(--line);color:var(--text);
+    border-radius:8px;padding:9px 11px;font-family:var(--font);font-size:14px;outline:none;
+  }
+  input[type=text]:focus,select:focus{border-color:var(--accent-dim)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+
+  .toggle{display:flex;align-items:center;gap:10px;cursor:pointer;user-select:none;padding:7px 0}
+  .toggle input{display:none}
+  .track{width:38px;height:22px;border-radius:11px;background:var(--panel-2);border:1px solid var(--line);position:relative;transition:.15s;flex:none}
+  .knob{position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--muted);transition:.15s}
+  .toggle input:checked + .track{background:var(--accent-dim);border-color:var(--accent-dim)}
+  .toggle input:checked + .track .knob{left:18px;background:#fff}
+
+  #drop{
+    border:2px dashed var(--line);border-radius:var(--radius);padding:44px 20px;text-align:center;
+    cursor:pointer;transition:.15s;background:var(--panel)
+  }
+  #drop:hover,#drop.over{border-color:var(--accent);background:#171d18}
+  #drop .big{font-size:16px;font-weight:600;margin-bottom:4px}
+  #drop .small{color:var(--muted);font-size:13px}
+
+  .bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:20px 0}
+  button{
+    background:var(--accent);color:#08140a;border:0;border-radius:8px;padding:10px 18px;
+    font-family:var(--font);font-size:14px;font-weight:600;cursor:pointer;transition:.15s
+  }
+  button:hover:not(:disabled){filter:brightness(1.08)}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  button.ghost{background:transparent;color:var(--muted);border:1px solid var(--line)}
+  button.ghost:hover:not(:disabled){color:var(--text);border-color:var(--muted)}
+  .count{color:var(--muted);font-size:13px;margin-left:auto}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:16px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+  .card canvas{width:100%;display:block;aspect-ratio:16/9;background:#000}
+  .meta{padding:11px 12px 12px}
+  .namerow{
+    display:flex;align-items:center;background:var(--panel-2);border:1px solid var(--line);
+    border-radius:8px;padding:0 8px;font-family:var(--mono);font-size:12px;
+  }
+  .namerow:focus-within{border-color:var(--accent-dim)}
+  .namerow .pre,.namerow .ext{color:var(--muted);flex:none;white-space:nowrap}
+  .namerow input{
+    flex:1;min-width:0;background:transparent;border:0;outline:none;color:var(--text);
+    font-family:var(--mono);font-size:12px;padding:8px 2px;
+  }
+  .cardfoot{display:flex;align-items:center;gap:8px;margin-top:9px;min-height:26px}
+  .warn{font-size:11px;color:var(--warn);flex:1;line-height:1.3}
+  .spacer{flex:1}
+  .dl{background:transparent;border:1px solid var(--line);color:var(--muted);padding:5px 12px;font-size:12px;border-radius:6px;flex:none;font-weight:500}
+  .dl:hover{color:var(--accent);border-color:var(--accent-dim)}
+  .empty{color:var(--muted);text-align:center;padding:40px 0;font-size:14px}
+  .hint{color:var(--muted);font-size:12px;margin-top:16px;line-height:1.7}
+  code{background:var(--panel-2);padding:1px 5px;border-radius:4px;font-size:12px;font-family:var(--mono)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <a class="back" href="../">← Design tools</a>
+
+  <header>
+    <h1>Newsletter Thumbnail Generator</h1>
+    <p class="sub">Bulk-adds the dark overlay and YouTube button. Everything runs in your browser — no images are uploaded anywhere.</p>
+  </header>
+
+  <div class="panel">
+    <h2>Settings</h2>
+    <div class="controls">
+      <label class="fld">
+        <span>Newsletter prefix</span>
+        <input type="text" id="prefix" placeholder="63" autocomplete="off">
+      </label>
+      <label class="fld">
+        <span>Separator</span>
+        <select id="separator">
+          <option value="-">Hyphen &nbsp;63-name</option>
+          <option value="_">Underscore &nbsp;63_name</option>
+          <option value=" ">Space &nbsp;63 name</option>
+        </select>
+      </label>
+      <label class="fld">
+        <span>Output format</span>
+        <select id="format">
+          <option value="image/png">PNG</option>
+          <option value="image/jpeg">JPG (smaller files)</option>
+        </select>
+      </label>
+      <label class="fld">
+        <span>Overlay opacity — <b id="opVal">35</b>%</span>
+        <input type="range" id="opacity" min="0" max="100" value="35">
+      </label>
+      <div class="fld">
+        <span style="display:block;font-size:12px;color:var(--muted);margin-bottom:6px">Layers</span>
+        <label class="toggle">
+          <input type="checkbox" id="tOverlay" checked>
+          <span class="track"><span class="knob"></span></span>
+          <span>Overlay</span>
+        </label>
+        <label class="toggle">
+          <input type="checkbox" id="tButton" checked>
+          <span class="track"><span class="knob"></span></span>
+          <span>YouTube button</span>
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <div id="drop">
+    <div class="big">Drop thumbnails here</div>
+    <div class="small">or click to choose files &nbsp;·&nbsp; PNG, JPG, WEBP &nbsp;·&nbsp; select as many as you like</div>
+    <input type="file" id="picker" accept="image/*" multiple hidden>
+  </div>
+
+  <div class="bar">
+    <button id="dlAll" disabled>Download all as ZIP</button>
+    <button class="ghost" id="clear" disabled>Clear</button>
+    <span class="count" id="count"></span>
+  </div>
+
+  <div class="grid" id="grid"></div>
+  <div class="empty" id="empty">No thumbnails loaded yet.</div>
+
+  <p class="hint">
+    <b>Renaming:</b> each thumbnail's name is editable — click it and type. The prefix and extension are added automatically,
+    so you only type the middle part. Names are pre-filled from the uploaded file, so leave them alone if they're already right.<br>
+    <b>Output</b> is always <code>1280 × 720</code>. Anything that isn't 16:9 is centre-cropped to fill, so keep important detail away from the edges.
+  </p>
+
+</div>
+
+<script>
+/* ============================================================================
+   YOUTUBE BUTTON ARTWORK
+   ----------------------------------------------------------------------------
+   Exported directly from the Figma component (Brand - GROWTH, node 5550:938),
+   so this is a pixel-exact match — including the brand red #FF0033, which is
+   NOT standard YouTube red. Drawn at 212 × 148, centred at x=534, y=286 on the
+   1280 × 720 canvas, identical to the Figma frame.
+
+   If you re-export it: keep the xmlns attribute (the SVG is loaded as a Blob
+   and fails silently without it), keep viewBox "0 0 212 148" — or update
+   BTN_W / BTN_H below and it re-centres itself. Also avoid backticks and
+   dollar-brace sequences in the markup: it lives inside a JS template literal,
+   and either one will break the file.
+   ========================================================================== */
+const BTN_W = 212, BTN_H = 148;
+const BUTTON_SVG = `
+<svg width="212" height="148" viewBox="0 0 212 148" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g clip-path="url(#clip0_5550_938)">
+<path d="M23.23 143.525C14.0931 141.058 6.97168 133.801 4.33591 124.85C0 108.339 0 73.9201 0 73.9201C0 73.9201 0 39.5068 4.33591 23.15C6.96633 14.0445 14.0931 6.94233 23.23 4.47548C39.6434 0 105.922 0 105.922 0C105.922 0 172.357 0 188.77 4.47548C198.062 6.94233 205.028 14.0445 207.509 23.15C212 39.5068 212 73.9201 212 73.9201C212 73.9201 212 108.333 207.509 124.85C205.028 133.801 198.062 141.052 188.77 143.525C172.357 148 105.922 148 105.922 148C105.922 148 39.6434 148 23.23 143.525ZM84.8631 105.712L139.84 73.9201L84.8631 42.2827V105.712Z" fill="#FF0033"/>
+<path d="M84.8633 105.712L139.84 73.9196L84.8633 42.2822V105.712Z" fill="white"/>
+</g>
+<defs>
+<clipPath id="clip0_5550_938">
+<rect width="212" height="148" fill="white"/>
+</clipPath>
+</defs>
+</svg>`.trim();
+
+/* ---- output geometry (fixed, mirrors the Figma artboard) ---- */
+const OUT_W = 1280, OUT_H = 720;
+const BTN_X = Math.round((OUT_W - BTN_W) / 2);   // 534
+const BTN_Y = Math.round((OUT_H - BTN_H) / 2);   // 286
+
+/* ---- state ---- */
+const items = [];          // { img, srcW, srcH, customName, ratioOff, canvas, els }
+let buttonImg = null;
+
+/* ---- elements ---- */
+const $ = id => document.getElementById(id);
+const drop = $('drop'), picker = $('picker'), grid = $('grid'), empty = $('empty');
+const prefixEl = $('prefix'), separatorEl = $('separator'), formatEl = $('format');
+const opacityEl = $('opacity'), opValEl = $('opVal');
+const tOverlay = $('tOverlay'), tButton = $('tButton');
+const dlAll = $('dlAll'), clearBtn = $('clear'), countEl = $('count');
+
+/* ---- button artwork, loaded once ---- */
+function loadButton(){
+  return new Promise((res, rej) => {
+    const blob = new Blob([BUTTON_SVG], {type:'image/svg+xml;charset=utf-8'});
+    const url = URL.createObjectURL(blob);
+    const im = new Image();
+    im.onload = () => { URL.revokeObjectURL(url); buttonImg = im; res(im); };
+    im.onerror = e => { URL.revokeObjectURL(url); rej(e); };
+    im.src = url;
+  });
+}
+
+/* ---- filename helpers ---- */
+// strip characters that are illegal in filenames on Windows/macOS
+function sanitise(name){
+  return name.replace(/[\\/:*?"<>|]/g, '').replace(/\s+/g, ' ').trim();
+}
+function currentExt(){
+  return formatEl.value === 'image/jpeg' ? 'jpg' : 'png';
+}
+function prefixPart(){
+  const p = sanitise(prefixEl.value.trim());
+  return p ? p + separatorEl.value : '';
+}
+function fullName(item){
+  const base = sanitise(item.customName) || 'thumbnail';
+  return prefixPart() + base + '.' + currentExt();
+}
+
+/* ---- file intake ---- */
+drop.addEventListener('click', () => picker.click());
+picker.addEventListener('change', e => { addFiles(e.target.files); picker.value = ''; });
+['dragenter','dragover'].forEach(ev =>
+  drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave','drop'].forEach(ev =>
+  drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => addFiles(e.dataTransfer.files));
+
+async function addFiles(fileList){
+  const files = [...fileList].filter(f => f.type.startsWith('image/'));
+  for (const file of files){
+    try {
+      const img = await readImage(file);
+      const dot  = file.name.lastIndexOf('.');
+      const base = dot > 0 ? file.name.slice(0, dot) : file.name;
+      const ratio = img.naturalWidth / img.naturalHeight;
+      items.push({
+        img,
+        srcW: img.naturalWidth,
+        srcH: img.naturalHeight,
+        customName: base,                                  // editable, pre-filled
+        ratioOff: Math.abs(ratio - 16/9) > 0.02,
+        canvas: null,
+        els: null
+      });
+    } catch (err){
+      console.error('Could not read', file.name, err);
+    }
+  }
+  buildGrid();
+}
+
+function readImage(file){
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file);
+    const im = new Image();
+    im.onload = () => { URL.revokeObjectURL(url); res(im); };
+    im.onerror = e => { URL.revokeObjectURL(url); rej(e); };
+    im.src = url;
+  });
+}
+
+/* ---- compositing ---- */
+function compose(item){
+  const canvas = item.canvas;
+  canvas.width = OUT_W;
+  canvas.height = OUT_H;
+  const ctx = canvas.getContext('2d');
+
+  ctx.clearRect(0, 0, OUT_W, OUT_H);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+
+  // JPG has no alpha — paint black behind so transparent PNGs don't go white
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, OUT_W, OUT_H);
+
+  // cover-crop the source into 1280x720, centred
+  const scale = Math.max(OUT_W / item.srcW, OUT_H / item.srcH);
+  const dw = item.srcW * scale, dh = item.srcH * scale;
+  ctx.drawImage(item.img, (OUT_W - dw) / 2, (OUT_H - dh) / 2, dw, dh);
+
+  if (tOverlay.checked){
+    const op = Number(opacityEl.value) / 100;
+    if (op > 0){
+      ctx.fillStyle = `rgba(0,0,0,${op})`;
+      ctx.fillRect(0, 0, OUT_W, OUT_H);
+    }
+  }
+
+  if (tButton.checked && buttonImg){
+    ctx.drawImage(buttonImg, BTN_X, BTN_Y, BTN_W, BTN_H);
+  }
+}
+
+/* ============================================================================
+   RENDERING — deliberately split into three
+   Rebuilding the whole grid on every keystroke would destroy the name inputs
+   (and steal focus mid-typing), so only structural changes rebuild the DOM.
+   ========================================================================== */
+
+/* full DOM rebuild — only when items are added or removed */
+function buildGrid(){
+  grid.innerHTML = '';
+  empty.style.display = items.length ? 'none' : 'block';
+  dlAll.disabled = clearBtn.disabled = items.length === 0;
+  countEl.textContent = items.length
+    ? items.length + (items.length === 1 ? ' thumbnail' : ' thumbnails')
+    : '';
+
+  items.forEach((item, i) => {
+    const card = document.createElement('div');
+    card.className = 'card';
+
+    const cv = document.createElement('canvas');
+    item.canvas = cv;
+
+    const meta = document.createElement('div');
+    meta.className = 'meta';
+
+    const row = document.createElement('div');
+    row.className = 'namerow';
+
+    const pre = document.createElement('span');
+    pre.className = 'pre';
+
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.value = item.customName;
+    input.spellcheck = false;
+    input.setAttribute('aria-label', 'File name');
+    // store on the item, not the DOM, so re-renders can never lose it
+    input.addEventListener('input', () => { item.customName = input.value; });
+    input.addEventListener('blur', () => {
+      item.customName = sanitise(input.value) || 'thumbnail';
+      input.value = item.customName;
+    });
+
+    const ext = document.createElement('span');
+    ext.className = 'ext';
+
+    row.append(pre, input, ext);
+
+    const foot = document.createElement('div');
+    foot.className = 'cardfoot';
+    if (item.ratioOff){
+      const w = document.createElement('span');
+      w.className = 'warn';
+      w.textContent = `not 16:9 (${item.srcW}×${item.srcH}) — centre-cropped`;
+      foot.append(w);
+    } else {
+      const sp = document.createElement('span');
+      sp.className = 'spacer';
+      foot.append(sp);
+    }
+
+    const btn = document.createElement('button');
+    btn.className = 'dl';
+    btn.textContent = 'Save';
+    btn.onclick = () => downloadOne(i);
+    foot.append(btn);
+
+    meta.append(row, foot);
+    card.append(cv, meta);
+    grid.append(card);
+
+    item.els = { pre, ext, input };
+    compose(item);
+  });
+  updateNames();
+}
+
+/* recompose canvases only — overlay / button / opacity changes */
+function updateCanvases(){
+  items.forEach(compose);
+}
+
+/* update the filename affixes only — prefix / separator / format changes */
+function updateNames(){
+  const p = prefixPart(), e = '.' + currentExt();
+  items.forEach(item => {
+    if (!item.els) return;
+    item.els.pre.textContent = p;
+    item.els.ext.textContent = e;
+  });
+}
+
+/* ---- downloads ---- */
+function canvasBlob(canvas){
+  const type = formatEl.value;
+  const q = type === 'image/jpeg' ? 0.92 : undefined;
+  return new Promise(res => canvas.toBlob(res, type, q));
+}
+
+async function downloadOne(i){
+  const item = items[i];
+  const blob = await canvasBlob(item.canvas);
+  saveBlob(blob, fullName(item));
+}
+
+function saveBlob(blob, filename){
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+dlAll.addEventListener('click', async () => {
+  const original = dlAll.textContent;
+  dlAll.disabled = true;
+  const zip = new JSZip();
+  const used = new Map();
+
+  for (let i = 0; i < items.length; i++){
+    dlAll.textContent = `Packing ${i + 1} / ${items.length}…`;
+    let name = fullName(items[i]);
+    // two thumbnails can easily be given the same name — don't silently overwrite
+    if (used.has(name)){
+      const n = used.get(name) + 1;
+      used.set(name, n);
+      const dot = name.lastIndexOf('.');
+      name = name.slice(0, dot) + '-' + n + name.slice(dot);
+    } else {
+      used.set(name, 1);
+    }
+    const blob = await canvasBlob(items[i].canvas);
+    zip.file(name, blob);
+  }
+
+  dlAll.textContent = 'Zipping…';
+  const out = await zip.generateAsync({type:'blob'});
+  const p = sanitise(prefixEl.value.trim());
+  saveBlob(out, (p ? p + separatorEl.value : '') + 'newsletter-thumbnails.zip');
+
+  dlAll.textContent = original;
+  dlAll.disabled = false;
+});
+
+clearBtn.addEventListener('click', () => { items.length = 0; buildGrid(); });
+
+/* ---- wiring: each control touches only what it needs to ---- */
+opacityEl.addEventListener('input', () => { opValEl.textContent = opacityEl.value; updateCanvases(); });
+tOverlay.addEventListener('change', updateCanvases);
+tButton.addEventListener('change', updateCanvases);
+prefixEl.addEventListener('input', updateNames);
+separatorEl.addEventListener('change', updateNames);
+formatEl.addEventListener('change', updateNames);
+
+/* ---- go ---- */
+loadButton().then(buildGrid).catch(err => {
+  console.error('Button artwork failed to load', err);
+  buildGrid();
+});
+</script>
+</body>
+</html>
